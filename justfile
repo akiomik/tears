@@ -358,7 +358,7 @@ test-loom:
 # target errors — `requires the features: bench-internals` — while the bare
 # `cargo bench` this replaced skipped all three and exited 0.
 #
-# `bench_feature` is what those targets require, what both bench files
+# `bench_feature` is what those targets require, what the bench files
 # document and what `bench-smoke` passes, so `bench` measures under the
 # configuration its recorded numbers were taken under: criterion keys a stored
 # baseline on the benchmark id alone, so a wider set would be compared against
@@ -376,13 +376,13 @@ _criterion subcommand name:
     cargo {{subcommand}} --bench {{name}} --features "{{bench_feature}}"
 
 # Measure the criterion benchmarks
-bench: (_criterion "bench" "gauge") (_criterion "bench" "kernel_scan")
+bench: (_criterion "bench" "gauge") (_criterion "bench" "kernel_scan") (_criterion "bench" "reconcile")
 
 # Criterion's test mode: one iteration and no sample, so what it proves is that
 # the benches still build and run, not what they cost.
 
 # Run the criterion benchmarks in test mode
-bench-test: (_criterion "test" "gauge") (_criterion "test" "kernel_scan")
+bench-test: (_criterion "test" "gauge") (_criterion "test" "kernel_scan") (_criterion "test" "reconcile")
 
 # RFC 0007 §6 and RFC 0014 §13.5; the CI Benchmarks profile.
 # Latency-assertion-free: proves the harness builds and the reduced rows

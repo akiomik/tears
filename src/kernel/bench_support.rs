@@ -8,7 +8,7 @@
 //! gated behind `bench-internals`, which is not part of the public API and
 //! carries no semver guarantee, and `#[doc(hidden)]` at its re-export.
 //!
-//! Three handles, one per measured object:
+//! Four handles, one per measured object:
 //!
 //! - [`BenchKernel`] runs the **production driving loop** — `Kernel::drive`
 //!   and `Kernel::settle`, unchanged — over an [`Application`]-adapted
@@ -22,6 +22,9 @@
 //!   number of live runs is mechanism (RFC 0013 §3.7) that
 //!   `ScopeRegistry::select_prefix`'s own doc defers to this measurement.
 //! - [`CleanupLedgerScan`] does the same for `CleanupLedger::take_under`.
+//! - [`ReconcileProbe`] runs one update through `LiveInstances::update`, the
+//!   seam the kernel and the store share, over a reducer the bench supplies —
+//!   the cost RFC 0014 §13.6 asks to have measured.
 //!
 //! Nothing here is reachable from a normal build: the module itself is behind
 //! the feature gate, so a default `cargo build` does not compile it.
@@ -37,7 +40,9 @@ use tokio::task::JoinSet;
 
 use crate::application::Application;
 use crate::command::{Action, CleanupRegistration, Command, CommandId};
+use crate::reducer::Reducer;
 use crate::reducer::adapter::AppProgram;
+use crate::reducer::instances::LiveInstances;
 use crate::runtime::config::RuntimeConfig;
 use crate::runtime::load::LoadObserver;
 use crate::structural_key::ScopePath;
@@ -338,5 +343,38 @@ impl CleanupLedgerScan {
     /// alone. Leaves the ledger populated, so it repeats without a refill.
     pub fn take_under_none(&mut self) -> usize {
         self.ledger.take_under(&self.prefix_none).len()
+    }
+}
+
+/// One reducer, its state, and the live-instance report the state last made.
+///
+/// [`update`](Self::update) is the production seam and nothing else, so what
+/// a bench times is what an update pays; [`reduce_only`](Self::reduce_only)
+/// is the same `reduce` without the report, the baseline to read it against.
+pub struct ReconcileProbe<R: Reducer> {
+    reducer: R,
+    state: R::State,
+    live: LiveInstances,
+}
+
+impl<R: Reducer> ReconcileProbe<R> {
+    /// Reads the first report from `state`, as a boot does.
+    pub fn new(reducer: R, state: R::State) -> Self {
+        let live = LiveInstances::new(&reducer, &state);
+        Self {
+            reducer,
+            state,
+            live,
+        }
+    }
+
+    /// Runs one update: `reduce`, the report, and the comparison.
+    pub fn update(&mut self, message: R::Message) -> Command<R::Message> {
+        self.live.update(&self.reducer, &mut self.state, message)
+    }
+
+    /// Runs `reduce` alone.
+    pub fn reduce_only(&mut self, message: R::Message) -> Command<R::Message> {
+        self.reducer.reduce(&mut self.state, message)
     }
 }

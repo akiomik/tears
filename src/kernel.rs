@@ -46,9 +46,9 @@ pub mod accounting;
 #[cfg(all(feature = "loom-core", test))]
 pub mod accounting_core;
 pub mod arbiter;
-// Bench-only construction handles for `benches/kernel_load.rs` and
-// `benches/kernel_scan.rs`; not part of the public API and not compiled by a
-// normal build (see the module's own note).
+// Bench-only construction handles for `benches/kernel_load.rs`,
+// `benches/kernel_scan.rs` and `benches/reconcile.rs`; not part of the public
+// API and not compiled by a normal build (see the module's own note).
 #[cfg(feature = "bench-internals")]
 pub mod bench_support;
 pub mod cleanup;

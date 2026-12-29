@@ -1726,13 +1726,54 @@ that satisfy them live.
 
 INV-RC3 reads every occupancy a state reports after every update, where
 recording removals as they are made would cost work in proportion to the
-removals. No bound on that cost is claimed. It is measured before the
-release that ships it (issue #429) — a large collection that does not
-change, deep nesting, one slot reported through two boundaries, a flood
-of small messages, and a mass removal — and the measurement decides
-whether a cheaper mechanism with INV-RC3's results is needed. It re-runs
-§13.5's RFC 0006 acceptance rows, which a report walk on every update
-can move.
+removals. INV-RC3 claims no bound on that cost. It is measured before the
+release that ships it (issue #429), and the budget below decides whether
+that release ships this mechanism or a cheaper one with INV-RC3's results.
+
+**The budget is a release decision, not a contract.** It is fixed here
+before any run. It prices one update against **c = 25 µs**, the per-item
+update cost RFC 0006 §5.3 prices its bound with, and **R = 500 µs**, that
+section's render cost. Each figure is the median `benches/reconcile.rs`
+reports for `update`, less `reduce_only` where the table says so, and for
+the two tail rows the p99 it prints.
+
+| Shape | Row | Budget | Why this much |
+| --- | --- | ---: | --- |
+| nothing composed | `unchanged/0`, less `reduce_only` | 0.25 µs | 1% of c: an application that composes nothing pays for a feature it does not use |
+| a few panes | `unchanged/8`, less `reduce_only` | 2.5 µs | 10% of c |
+| one slot reported through two boundaries | `shared_slot` | 2.5 µs | as a few panes |
+| a large collection that does not change | `unchanged/512`, less `reduce_only` | 25 µs | c: the library works no longer than the application does, at several times the rows a terminal shows |
+| a flood of small messages | `flood/512`, per message | 25 µs | c, the row's own `reduce` included |
+| deep nesting | `nested/16` | 25 µs | c, at a depth no layout is expected to reach |
+| a mass removal | `mass_removal/512` | 500 µs | R: it happens once, and costs no more than the frame that shows it |
+| growth | `unchanged/4096` over `unchanged/512` | 12× | 8× is linear; half as much again for what falls out of cache |
+| tail, a whole batch | `tail/batch`, p99 of 1,024 updates that compose nothing | 0.34 ms | half of 0.683 ms, the smallest margin among RFC 0006 §5.3's rows that wait behind a batch |
+| tail, one update | `tail/update`, p99 of one update that composes nothing | 18 µs | half of 0.037 ms, the smallest margin among its synchronous rows |
+
+The remaining sizes and depths are recorded and carry no criterion.
+
+**Which machine.** RFC 0006 §2's reference machine reads the budget as it
+stands. No figure recorded there times work like this, so how much faster
+or slower another machine is at it is not known. Another machine therefore
+passes a row only at **a quarter of its budget** or less, which leaves
+room for the reference machine to be four times slower at this work. The
+growth row is a ratio and is read as it stands on either. Three runs are
+made with no other work on the machine, and the worst of the three is
+read. RFC 0006 §5.1's rule that only the reference machine accepts is
+about INV-L4's conditions and stands.
+
+| Outcome on another machine | What follows |
+| --- | --- |
+| every row within a quarter of its budget, and growth within its own | this mechanism ships |
+| a row between a quarter of its budget and four times it, or growth over | the reference machine decides that row |
+| a row over four times its budget | a cheaper mechanism first, measured the same way |
+
+**RFC 0006's acceptance rows are re-run only if `unchanged/0` or a tail
+row misses.** The kernel's one change on their path is the report and its
+comparison, and those rows compose nothing, so what this mechanism adds to
+them is what those three rows measure: its middle, its tail over the
+longest batch a quit can wait behind, and its tail over the one update a
+synchronous quit runs.
 
 ## 14. References
 
