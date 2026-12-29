@@ -1775,6 +1775,34 @@ them is what those three rows measure: its middle, its tail over the
 longest batch a quit can wait behind, and its tail over the one update a
 synchronous quit runs.
 
+**Measured, and what ships.** Both sets of runs were made on 2026-12-29 on
+one cloud machine (Xeon at 2.60 GHz, 4 cores, rustc 1.97.0) with nothing
+else running, after the budget above was fixed. Each figure is the worst
+of three runs. *Rebuild* builds the new report on every update and
+compares it as a set. *In place* walks the state against the previous
+report first, allocating nothing, and rebuilds only when they differ.
+
+| Row | A quarter of the budget | Rebuild | In place |
+| --- | ---: | ---: | ---: |
+| `unchanged/0`, less `reduce_only` | 0.0625 µs | 0.023 µs | 0.003 µs |
+| `unchanged/8`, less `reduce_only` | 0.625 µs | **1.48 µs** | 0.073 µs |
+| `shared_slot` | 0.625 µs | 0.376 µs | 0.041 µs |
+| `unchanged/512`, less `reduce_only` | 6.25 µs | **96.7 µs** | 4.04 µs |
+| `flood/512`, per message | 6.25 µs | **99.2 µs** | 4.32 µs |
+| `nested/16` | 6.25 µs | **9.40 µs** | 0.71 µs |
+| `mass_removal/512` | 125 µs | 77.3 µs | 70.3 µs |
+| `unchanged/4096` over `unchanged/512` (own budget, 12×) | — | 9.2× | 8.0× |
+| `tail/batch`, p99 | 85 µs | 59.7 µs | 29.5 µs |
+| `tail/update`, p99 | 4.5 µs | 0.09 µs | 0.11 µs |
+
+Rebuilding left four rows to the reference machine, two of them near four
+times their whole budget, so the cheaper mechanism replaced it instead.
+In place, every row passes on this machine, and **the release ships it**.
+`unchanged/0` and both tail rows pass, so RFC 0006's acceptance rows are
+not re-run. An update that does change the report still pays for the
+rebuild, and for the walk up to the first pair that differs: about 0.1 ms
+at 512 rows, a fifth of R.
+
 ## 14. References
 
 - RFC 0003 — command cancellation: the strict-cancel family, INV-8's

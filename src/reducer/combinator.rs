@@ -1094,11 +1094,17 @@ mod tests {
         }
 
         /// One update, lowered from the command reconciliation dispatches.
+        ///
+        /// Every update driven here also checks the comparison reconciliation
+        /// starts with against its definition, on two whole reports.
         fn send(&mut self, message: R::Message) -> KernelParts<R::Message> {
-            self.live
-                .update(&self.reducer, &mut self.state, message)
-                .into_runtime_parts()
-                .into_kernel_parts()
+            let previous = instances::report(&self.reducer, &self.state);
+            let command = self.live.update(&self.reducer, &mut self.state, message);
+            assert_eq!(
+                instances::reports_again(&self.reducer, &self.state, &previous),
+                instances::report(&self.reducer, &self.state) == previous,
+            );
+            command.into_runtime_parts().into_kernel_parts()
         }
 
         /// The paths the current state reports, in report order.
