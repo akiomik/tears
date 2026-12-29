@@ -17,11 +17,11 @@
 #     cargo test --lib --features {{build_features}}
 #                                            641 total,  3 `signal::`
 #
-#     cargo test --doc                        50 tests
-#     cargo test --doc --features loom-core   48 tests  (both `Signal` ones gone)
-#     cargo test --doc --all-features         60 tests  (both `Signal` ones gone)
+#     cargo test --doc                        53 tests
+#     cargo test --doc --features loom-core   51 tests  (both `Signal` ones gone)
+#     cargo test --doc --all-features         63 tests  (both `Signal` ones gone)
 #     cargo test --doc --features {{user_features}}
-#                                             62 tests  (superset of all above)
+#                                             65 tests  (superset of all above)
 #
 # Doctest rows are `-- --list` counts. What a run prints is split across
 # batches and moves when a doctest fails, so it is not the number above.

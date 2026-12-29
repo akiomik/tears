@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+> Upgrading from 0.11.x? The
+> [migration guide](docs/migrations/0.11-to-0.12.md) triages the entries below
+> into the ones the compiler reports and the ones that change behaviour with
+> the build still green.
+
 ### Added
 
 - `tears::Instances` (also in the prelude), the collector a reducer
@@ -89,6 +94,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   // it now is sets its work up again, as a new one would.
   mem::swap(&mut state.modal, &mut state.sheet);
   ```
+
+  Rebuilding a `Keyed` from its own rows (`iter().filter(..).collect()`) begins
+  a new instance for every row it collects, so the rows that keep their key are
+  torn down with the ones that go. `Keyed::remove` and `Keyed::get_mut` leave
+  the others alone
 
 - **Breaking:** `Slot::present` is no longer a `const fn`, since presenting
   begins an instance and draws its identity

@@ -70,4 +70,5 @@ which of these changes reaches me, and how do I tell?
 
 | Guide | Covers |
 | --- | --- |
+| [0.11.x → 0.12.0](0.11-to-0.12.md) | Live-instance reconciliation: the required `instances`, which removals and moves tear an instance down, teardown order |
 | [0.10.x → 0.11.0](0.10-to-0.11.md) | Reducer-first core: frame rate removal, one-lane delivery, `EffectCommand`, quit ordering. No longer compiled: kept as written for 0.11's API |

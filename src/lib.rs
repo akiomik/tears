@@ -196,5 +196,18 @@ pub use runtime::load::{GAUGE_EVENT_FIELDS, LoadObserver};
 #[doc(hidden)]
 pub use kernel::bench_support::{BenchKernel, CleanupLedgerScan, RegistryScan, producer_quit};
 
+// The 0.11.x → 0.12.0 migration guide, compiled only when collecting
+// doctests, so every "after" snippet in it is checked against the API it
+// tells callers to move to and the guide cannot rot silently. That check is
+// only as real as the job that runs it: the `test` job passes explicit target
+// flags, which suppress the implicit doctest run, so the `doctest` job in
+// .github/workflows/ci.yml is what makes this load-bearing. `cfg(doctest)`
+// keeps the item off the public module tree: the guide is a transitional
+// artifact that should be deletable without touching the surface
+// (docs/api-guidelines.md, "Root Promotion Criteria").
+#[cfg(doctest)]
+#[doc = include_str!("../docs/migrations/0.11-to-0.12.md")]
+pub struct MigrationGuide0_12;
+
 #[cfg(test)]
 mod test_support;
