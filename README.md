@@ -181,7 +181,9 @@ async fn main() -> Result<()> {
     // Restore terminal (normal exit path)
     ratatui::restore();
 
-    result
+    result?;
+
+    Ok(())
 }
 ```
 
