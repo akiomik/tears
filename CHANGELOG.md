@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-29
+
 > Upgrading from 0.11.x? The
 > [migration guide](docs/migrations/0.11-to-0.12.md) triages the entries below
 > into the ones the compiler reports and the ones that change behaviour with
@@ -1365,7 +1367,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Comprehensive API documentation with examples
 - Counter example demonstrating timer and keyboard input
 
-[unreleased]: https://github.com/akiomik/tears/compare/v0.11.1...HEAD
+[unreleased]: https://github.com/akiomik/tears/compare/v0.12.0...HEAD
+[0.12.0]: https://github.com/akiomik/tears/releases/tag/v0.12.0
 [0.11.1]: https://github.com/akiomik/tears/releases/tag/v0.11.1
 [0.11.0]: https://github.com/akiomik/tears/releases/tag/v0.11.0
 [0.10.2]: https://github.com/akiomik/tears/releases/tag/v0.10.2

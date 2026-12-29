@@ -30,7 +30,7 @@
 //!
 //! ```toml
 //! [dependencies]
-//! tears = { version = "0.11", features = ["ws"] }
+//! tears = { version = "0.12", features = ["ws"] }
 //! ```
 //!
 //! ## TLS Support
@@ -45,7 +45,7 @@
 //!
 //! ```toml
 //! [dependencies]
-//! tears = { version = "0.11", features = ["ws", "native-tls"] }
+//! tears = { version = "0.12", features = ["ws", "native-tls"] }
 //! ```
 
 use futures::stream::{BoxStream, SplitSink, SplitStream};
