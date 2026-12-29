@@ -18,9 +18,8 @@
 //! `unchanged` and `flood` also time `reduce` alone, and the difference
 //! between the two is the reconciliation.
 //!
-//! Neither this file nor CI asserts a number. Whether what it shows calls for
-//! a cheaper mechanism is a decision (#429), taken on figures from the
-//! reference machine of RFC 0006 §2.
+//! Neither this file nor CI asserts a number. RFC 0014 §13.6 states the
+//! budget each shape is read against, and on which machines.
 //!
 //! Run with `cargo bench --bench reconcile --features bench-internals`.
 
