@@ -58,6 +58,18 @@ impl StructuralKey {
         self.inner.hash_erased(state);
     }
 
+    /// Whether this key is the one [`new`](Self::new) would erase `value`
+    /// into, without erasing it.
+    pub fn is<T>(&self, value: &T) -> bool
+    where
+        T: Eq + Hash + Send + Sync + 'static,
+    {
+        self.inner
+            .as_any()
+            .downcast_ref::<TypedStructuralKey<T>>()
+            .is_some_and(|key| key.0 == *value)
+    }
+
     fn type_id(&self) -> TypeId {
         self.inner.erased_type_id()
     }
@@ -220,6 +232,13 @@ mod tests {
         assert_ne!(StructuralKey::new(7_u64), StructuralKey::new(8_u64));
         assert_ne!(StructuralKey::new(7_u64), StructuralKey::new(7_i64));
         assert!(!StructuralKey::new(7_u64).value_eq(&StructuralKey::new(7_i64)));
+    }
+
+    #[test]
+    fn a_key_is_the_value_it_was_erased_from_and_of_its_type() {
+        assert!(StructuralKey::new(7_u64).is(&7_u64));
+        assert!(!StructuralKey::new(7_u64).is(&8_u64));
+        assert!(!StructuralKey::new(7_u64).is(&7_i64));
     }
 
     #[test]
