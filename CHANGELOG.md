@@ -87,11 +87,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   registrations stayed under the path they left, where the commands' output
   went to whichever instance held that path, or nowhere (#422)
 
-  Rebuilding a `Keyed` from its own rows (`iter().filter(..).collect()`) begins
-  a new instance for every row it collects, so the rows that keep their key are
-  torn down with the ones that go. `Keyed::remove` and `Keyed::get_mut` leave
-  the others alone
-
   ```rust
   // Before: each occupant's commands and cleanup registrations stayed under
   // the path it left, which the other now holds.
@@ -99,6 +94,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   // it now is sets its work up again, as a new one would.
   mem::swap(&mut state.modal, &mut state.sheet);
   ```
+
+  Rebuilding a `Keyed` from its own rows (`iter().filter(..).collect()`) begins
+  a new instance for every row it collects, so the rows that keep their key are
+  torn down with the ones that go. `Keyed::remove` and `Keyed::get_mut` leave
+  the others alone
 
 - **Breaking:** `Slot::present` is no longer a `const fn`, since presenting
   begins an instance and draws its identity
