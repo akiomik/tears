@@ -14,6 +14,9 @@
 //! - `flood` — a thousand small messages to one row, over a collection of the
 //!   given size.
 //! - `mass_removal` — every row leaving in one update.
+//! - `tail` — the p99 of one update, and of a batch of 1,024, over a state
+//!   that composes nothing. Criterion reports no percentile, so these two are
+//!   timed and printed here.
 //!
 //! `unchanged` and `flood` also time `reduce` alone, and the difference
 //! between the two is the reconciliation.
@@ -23,10 +26,12 @@
 //!
 //! Run with `cargo bench --bench reconcile --features bench-internals`.
 
+use std::env;
 use std::hint::black_box;
 use std::iter;
+use std::time::{Duration, Instant};
 
-use criterion::{BatchSize, BenchmarkId, Criterion, Throughput, criterion_group, criterion_main};
+use criterion::{BatchSize, BenchmarkId, Criterion, Throughput, criterion_group};
 use tears::ReconcileProbe;
 use tears::prelude::*;
 use tears::reducer::{Keyed, Reducer, ReducerExt, Slot};
@@ -39,6 +44,12 @@ const DEPTHS: [usize; 4] = [1, 4, 16, 64];
 
 /// Messages one `flood` iteration sends.
 const FLOOD: u32 = 1_000;
+
+/// Updates one `tail/batch` sample runs: the batch cap RFC 0006 §5.3 pins.
+const BATCH: usize = 1_024;
+
+/// Samples each `tail` row takes.
+const TAIL_SAMPLES: usize = 20_000;
 
 struct Row;
 
@@ -242,4 +253,36 @@ criterion_group!(
     bench_flood,
     bench_mass_removal
 );
-criterion_main!(benches);
+
+/// The p99 of `samples` timings of `updates` updates that compose nothing.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "times CPU work on the wall clock; no runtime runs here, so tokio's clock has nothing to control"
+)]
+fn tail(samples: usize, updates: usize) -> Duration {
+    let mut probe = ReconcileProbe::new(table_stack(), Table::with_rows(0));
+    let mut timings: Vec<Duration> = (0..samples)
+        .map(|_| {
+            let start = Instant::now();
+            for _ in 0..updates {
+                let _ = black_box(probe.update(TableMsg::Noop));
+            }
+            start.elapsed()
+        })
+        .collect();
+    timings.sort_unstable();
+    timings[(samples * 99).div_ceil(100) - 1]
+}
+
+fn main() {
+    benches();
+    Criterion::default().configure_from_args().final_summary();
+
+    // `cargo test --bench` and `-- --test` run every shape once, these two
+    // included.
+    let measuring =
+        env::args().any(|arg| arg == "--bench") && !env::args().any(|arg| arg == "--test");
+    let samples = if measuring { TAIL_SAMPLES } else { 1 };
+    println!("tail/update p99: {:?}", tail(samples, 1));
+    println!("tail/batch p99: {:?}", tail(samples, BATCH));
+}
