@@ -29,12 +29,13 @@
 use std::env;
 use std::hint::black_box;
 use std::iter;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use criterion::{BatchSize, BenchmarkId, Criterion, Throughput, criterion_group};
 use tears::ReconcileProbe;
 use tears::prelude::*;
 use tears::reducer::{Keyed, Reducer, ReducerExt, Slot};
+use tokio::time::Instant;
 
 /// Collection sizes the per-row shapes are measured at.
 const SIZES: [u32; 5] = [0, 8, 64, 512, 4096];
@@ -255,10 +256,6 @@ criterion_group!(
 );
 
 /// The p99 of `samples` timings of `updates` updates that compose nothing.
-#[expect(
-    clippy::disallowed_methods,
-    reason = "times CPU work on the wall clock; no runtime runs here, so tokio's clock has nothing to control"
-)]
 fn tail(samples: usize, updates: usize) -> Duration {
     let mut probe = ReconcileProbe::new(table_stack(), Table::with_rows(0));
     let mut timings: Vec<Duration> = (0..samples)
