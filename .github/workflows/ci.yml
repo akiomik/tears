@@ -3,8 +3,9 @@ name: CI
 on:
   push:
     branches: [main]
+  # No `branches` filter: a pull request stacked on another one gets the same
+  # jobs, rather than its first full run after its base has merged.
   pull_request:
-    branches: [main]
 
 permissions:
   contents: read
