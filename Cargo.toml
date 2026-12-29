@@ -91,7 +91,7 @@ criterion = "0.8"
 # docs/testing.md "Public API Surface Tests". The re-export feature avoids a
 # direct `rustdoc-types` dependency, so its version stays locked to whatever
 # `public-api` itself requires instead of drifting independently.
-public-api = { version = "0.52", features = ["experimental-feature-that-can-be-removed-in-a-patch-release_re-export-rustdoc-types"] }
+public-api = { version = "0.53", features = ["experimental-feature-that-can-be-removed-in-a-patch-release_re-export-rustdoc-types"] }
 # Exercises RFC 0003's pure keyed-command lifecycle state machine.
 proptest = "1"
 rustdoc-json = "0.9"
