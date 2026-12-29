@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+> Upgrading from 0.11.x? The
+> [migration guide](docs/migrations/0.11-to-0.12.md) triages the entries below
+> into the ones the compiler reports and the ones that change behaviour with
+> the build still green.
+
 ### Added
 
 - `tears::Instances` (also in the prelude), the collector a reducer
