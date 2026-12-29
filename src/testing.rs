@@ -2299,6 +2299,10 @@ mod tests {
 
     #[derive(Debug, PartialEq)]
     enum BoardMsg {
+        #[cfg_attr(
+            loom,
+            expect(dead_code, reason = "sent only by a row not built under loom")
+        )]
         Open(u8),
         Close(u8),
         Row(u8, RowMsg),
@@ -2306,6 +2310,10 @@ mod tests {
 
     #[derive(Debug, PartialEq)]
     enum RowMsg {
+        #[cfg_attr(
+            loom,
+            expect(dead_code, reason = "sent only by a row not built under loom")
+        )]
         Work,
         Done,
     }
