@@ -1023,6 +1023,7 @@ mod tests {
     use tokio::net::UdpSocket;
     use tracing::Level;
 
+    #[cfg(not(loom))]
     use crate::command::effect_command::EffectCommand;
     use crate::command::{Command, RetryPolicy};
     use crate::subscription::core::Subscription;
@@ -1091,7 +1092,9 @@ mod tests {
         Unrelated,
         Loud,
         StartQuit,
+        #[cfg(not(loom))]
         Arm,
+        #[cfg(not(loom))]
         Tear,
     }
 
@@ -1108,7 +1111,11 @@ mod tests {
     /// panic.
     #[cfg(all(not(loom), unix))]
     fn register_with_io_driver() {
-        drop(AsyncFd::new(stdin()).expect(
+        let stdin = stdin();
+        // SAFETY: `Stdin` always reports fd 0. Assume fd 0 is open and names
+        // the same file description throughout registration and any resulting
+        // `AsyncFd`'s lifetime; this crate does not close or replace it.
+        drop(unsafe { AsyncFd::register(stdin) }.expect(
             "registering an fd should not have reached a fallible step in the store's context",
         ));
     }
