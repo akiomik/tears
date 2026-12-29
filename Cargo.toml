@@ -43,8 +43,9 @@ http = ["dashmap", "thiserror"]
 # Bench-only feature exposing internal-only handles to the benches that need
 # them, and to nothing else: the load observer (`benches/gauge.rs`) and the
 # kernel's driving and bookkeeping handles together with `Command::actions` —
-# the only route to a producer-originated quit — for the load-acceptance and
-# registry-scan harnesses (`benches/kernel_load.rs`, `benches/kernel_scan.rs`).
+# the only route to a producer-originated quit — for the load-acceptance,
+# registry-scan and reconciliation harnesses (`benches/kernel_load.rs`,
+# `benches/kernel_scan.rs`, `benches/reconcile.rs`).
 # Do not enable for normal builds. Not part of the public API and not covered
 # by semver: every item it adds is `#[doc(hidden)]`, and a default build
 # compiles none of them.
@@ -114,6 +115,11 @@ required-features = ["bench-internals"]
 
 [[bench]]
 name = "kernel_scan"
+harness = false
+required-features = ["bench-internals"]
+
+[[bench]]
+name = "reconcile"
 harness = false
 required-features = ["bench-internals"]
 

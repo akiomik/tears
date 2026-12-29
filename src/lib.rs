@@ -188,13 +188,15 @@ pub use subscription::core::{Subscription, SubscriptionId, SubscriptionSource};
 #[doc(hidden)]
 pub use runtime::load::{GAUGE_EVENT_FIELDS, LoadObserver};
 // Bench-only re-exports for the kernel load-acceptance re-derivation
-// (RFC 0014 §13.5). `kernel` is `pub(crate)`, so `benches/kernel_load.rs` and
-// `benches/kernel_scan.rs` — separate crates that see the public API only —
-// could otherwise construct neither a kernel nor the bookkeeping whose walks
-// they measure. Same gate, same guarantees (none) as `LoadObserver` above.
+// (RFC 0014 §13.5) and the reconciliation cost (§13.6). `kernel` is
+// `pub(crate)`, so the `benches/` that use these — separate crates that see
+// the public API only — could otherwise construct neither a kernel nor the
+// bookkeeping whose walks they measure. Same gate, same guarantees (none) as `LoadObserver` above.
 #[cfg(feature = "bench-internals")]
 #[doc(hidden)]
-pub use kernel::bench_support::{BenchKernel, CleanupLedgerScan, RegistryScan, producer_quit};
+pub use kernel::bench_support::{
+    BenchKernel, CleanupLedgerScan, ReconcileProbe, RegistryScan, producer_quit,
+};
 
 #[cfg(test)]
 mod test_support;
