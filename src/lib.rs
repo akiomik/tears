@@ -107,7 +107,7 @@
 //!
 //! ```toml
 //! [dependencies]
-//! tears = { version = "0.11", features = ["ws", "native-tls"] }
+//! tears = { version = "0.12", features = ["ws", "native-tls"] }
 //! ```
 //!
 //! Enables `subscription::websocket::WebSocket`. Requires a TLS feature for `wss://`:
@@ -117,7 +117,7 @@
 //!
 //! ```toml
 //! [dependencies]
-//! tears = { version = "0.11", features = ["http"] }
+//! tears = { version = "0.12", features = ["http"] }
 //! ```
 //!
 //! Enables `subscription::http` with Query and Mutation support.

@@ -15,7 +15,7 @@
 //!
 //! ```toml
 //! [dependencies]
-//! tears = { version = "0.11", features = ["http"] }
+//! tears = { version = "0.12", features = ["http"] }
 //! ```
 //!
 //! # Example

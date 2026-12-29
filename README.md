@@ -27,7 +27,7 @@ Add this to your `Cargo.toml`:
 
 ```toml
 [dependencies]
-tears = "0.11"
+tears = "0.12"
 ratatui = "0.30"
 crossterm = "0.29"
 tokio = { version = "1", features = ["full"] }
@@ -181,7 +181,9 @@ async fn main() -> Result<()> {
     // Restore terminal (normal exit path)
     ratatui::restore();
 
-    result
+    result?;
+
+    Ok(())
 }
 ```
 
@@ -381,7 +383,7 @@ Tears supports optional features that can be enabled in your `Cargo.toml`:
 
 ```toml
 [dependencies]
-tears = { version = "0.11", features = ["ws", "rustls"] }
+tears = { version = "0.12", features = ["ws", "rustls"] }
 ```
 
 - **`ws`**: Enables WebSocket subscription support
@@ -394,7 +396,7 @@ tears = { version = "0.11", features = ["ws", "rustls"] }
 
 ```toml
 [dependencies]
-tears = { version = "0.11", features = ["http"] }
+tears = { version = "0.12", features = ["http"] }
 ```
 
 - **`http`**: Enables HTTP Query and Mutation support
