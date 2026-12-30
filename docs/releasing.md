@@ -1,8 +1,8 @@
 # Releasing
 
-A release is four steps that get progressively harder to take back. This
+A release is five steps that get progressively harder to take back. This
 file is what "cut a release" means;
-[`release.yml`](../.github/workflows/release.yml) automates only the last of
+[`release.yml`](../.github/workflows/release.yml) automates only the fourth of
 them.
 
 It exists because the alternative is reading the previous release's diff,
@@ -12,36 +12,35 @@ install snippet. No step was ever visibly skipped — each release's diff was
 a plausible model for the next one, and each copy carried less than the one
 before.
 
-## The four steps
+## The five steps
 
 | | Produces | Taking it back |
 | --- | --- | --- |
 | 1 | the release PR | edit it |
 | 2 | the merge commit | another commit |
-| 3 | the tag and the GitHub release | cancel step 4, delete both, re-cut |
+| 3 | the signed tag | cancel step 4, delete the tag, re-cut |
 | 4 | the crates.io upload | nothing; `cargo yank` only stops resolutions |
+| 5 | the GitHub release | nothing; only its title and notes can be edited |
 
-Most of what follows is one of three consequences.
+Most of what follows is one of these consequences.
 
 - **Whatever can be checked, check in step 1.** Not because the later steps
   cannot fail, but because their failures cost more.
-- **Step 3 is one action, not two.** Publishing the GitHub release is what
-  creates and pushes the tag; a draft release creates neither, and the push
-  is what starts step 4.
-- **Step 3's undo begins by stopping step 4.** Publishing already started the
-  publish job, and it is running against the tree you are discarding. Cancel
-  that run in the Actions tab first: deleting the release and the tag does not
-  stop it, and the minutes spent deleting them are minutes it is still
-  running. Wait for that run to show a terminal state — cancelling asks, it
-  does not stop — and only then find out whether it got there first: if the
-  upload landed, the number is spent, the row above no longer applies, and
-  "When step 4 fails" does. Otherwise remove the two, separately — the
-  release, then the tag (`git push --delete origin vX.Y.Z`, and `git tag -d
-  vX.Y.Z` if you have a local copy; step 3 created the tag server-side, so you
-  may not, and a local one outlives the remote delete if you do). Confirm both
-  are gone *on the remote* before re-cutting — `git ls-remote --tags origin
-  vX.Y.Z` and the releases page — since a leftover of either collides with the
-  new one, and the local tag will not tell you.
+- **Step 5 comes last, and only after step 4 has succeeded.** Releases in this
+  repository are immutable: publishing one locks its tag, and a tag name that
+  has carried a release can never be used again, even after both are deleted.
+  Until then a failed step 4 still leaves the tag free to move.
+- **Step 3's undo begins by stopping step 4.** Pushing the tag already started
+  the publish job, and it is running against the tree you are discarding.
+  Cancel that run in the Actions tab first: deleting the tag does not stop it,
+  and the minutes spent deleting it are minutes it is still running. Wait for
+  that run to show a terminal state — cancelling asks, it does not stop — and
+  only then find out whether it got there first: if the upload landed, the
+  number is spent, the row above no longer applies, and "When step 4 fails"
+  does. Otherwise remove the tag from the remote and locally (`git push
+  --delete origin vX.Y.Z` and `git tag -d vX.Y.Z`), and confirm it is gone *on
+  the remote* before re-cutting with `git ls-remote --tags origin vX.Y.Z`,
+  since the local tag will not tell you.
 
 ## Choosing the version
 
@@ -178,12 +177,11 @@ ships. The listing that counts is the one on the committed tree.
 
 `just publish-check` is the only `cargo publish --dry-run` before the tag.
 Run it so that a packaging problem surfaces here rather than inside
-`release.yml`, by which point step 3 has made the tag and the release
-public. The recipe passes no `--allow-dirty` either, so it wants the
-committed tree; run `cargo publish --dry-run --allow-dirty` directly if you
-want it sooner.
+`release.yml`, by which point step 3 has made the tag public. The recipe
+passes no `--allow-dirty` either, so it wants the committed tree; run
+`cargo publish --dry-run --allow-dirty` directly if you want it sooner.
 
-## Steps 2 and 3: merge, then publish
+## Steps 2 to 5: merge, tag, publish, announce
 
 Find the CI run for the commit you are about to tag — the merge commit,
 unless the changelog date slipped and you landed a correction — and confirm
@@ -201,17 +199,16 @@ still the only thing that reports what ships, and `just publish-check`. Both
 read the working tree, so running them on the branch answers the question
 step 1 already answered.
 
-Create the GitHub release on that commit, tagged `vX.Y.Z`, with the
-changelog section as the body. Before publishing, confirm the release
-points at the commit's SHA — a target left as a branch is one that can move
-while you are reading CI, and step 4 would publish a tree whose run you
-never saw. Rewrite repo-relative links to absolute URLs pinned at the tag,
-so they resolve to the released files rather than to whatever the branch
-holds later.
+Tag that commit by its SHA, signed, and push the tag. Naming a branch instead
+would tag whatever it holds by then, and step 4 would publish a tree whose run
+you never saw:
 
-Publishing it creates and pushes the tag, and that push triggers
-`release.yml`, which runs `cargo publish --dry-run` and then `cargo publish`
-under the toolchain pinned in `rust-toolchain.toml`.
+```console
+$ git tag -s vX.Y.Z -m vX.Y.Z <sha> && git push origin vX.Y.Z
+```
+
+That push triggers `release.yml`, which runs `cargo publish --dry-run` and then
+`cargo publish` under the toolchain pinned in `rust-toolchain.toml`.
 
 When it finishes, confirm the version on crates.io *and* that its docs.rs
 build succeeded. Publishing and documenting are separate, and step 4
@@ -219,6 +216,15 @@ reports only the first: the crate can be installable while its published
 documentation is still the previous version. A failed build there spends
 nothing and is not fixed by cutting another version — take it up at
 docs.rs, or in the next release if the cause is in the crate.
+
+Once the version is on crates.io, create the GitHub release from the tag that
+is already there, with the changelog section as the body. Rewrite repo-relative
+links to absolute URLs pinned at the tag, so they resolve to the released files
+rather than to whatever the branch holds later:
+
+```console
+$ gh release create vX.Y.Z --verify-tag --title vX.Y.Z --notes-file <notes>
+```
 
 ## When step 4 fails
 
@@ -253,18 +259,17 @@ it is one of two:
 
   If you move the tag, the fix is part of `X.Y.Z`, so its changelog entry
   belongs in that section rather than under the `## [Unreleased]` step 1
-  opened — and the GitHub release body, which was copied from the section,
-  needs the same edit.
+  opened. Moving it is possible only while no GitHub release exists for it.
 - **The publishing credentials.** Either side can be at fault: the
   workflow's own permissions and the action it uses are in the tree, and
   what they authenticate against is held at crates.io. Read the workflow
   first, since that half is in front of you; if it is intact, the fix is at
   crates.io and re-running the same tag picks it up.
 
-Moving the tag is a git operation rather than an edit to the release:
+Moving the tag is a git operation:
 
 ```console
-$ git tag -f vX.Y.Z <sha> && git push --force origin vX.Y.Z
+$ git tag -s -f vX.Y.Z -m vX.Y.Z <sha> && git push --force origin vX.Y.Z
 ```
 
 Afterwards confirm two things on the remote, because either can silently not
@@ -272,13 +277,12 @@ happen: that the tag points where you meant (`git ls-remote --tags origin
 vX.Y.Z`), and that a run started.
 
 Abandoning the version means cleaning up after one that exists in
-`CHANGELOG.md` and as a GitHub release, and never on crates.io. Undo step
-1's changelog edits: delete the `## [X.Y.Z] - YYYY-MM-DD` heading, put its
+`CHANGELOG.md` and as a tag, and never on crates.io. Undo step 1's
+changelog edits: delete the `## [X.Y.Z] - YYYY-MM-DD` heading, put its
 entries back under `## [Unreleased]` where the next release PR will cut
 them again, drop the `[X.Y.Z]` link definition, and repoint `[unreleased]`
-at the last published tag. Then delete both the GitHub release and the tag
-(`git push --delete origin vX.Y.Z`, and `git tag -d vX.Y.Z` if you have a
-local copy). Nothing — heading, entry, link, or ref — should send a reader
+at the last published tag. Then delete the tag (`git push --delete origin
+vX.Y.Z`, and `git tag -d vX.Y.Z` if you have a local copy). Nothing — heading, entry, link, or ref — should send a reader
 after a version the registry never had, and a leftover tag is what collides
 if the number is ever cut again.
 
