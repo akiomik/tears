@@ -7,6 +7,8 @@ Most of what a change here has to satisfy is written down already:
 - [RFCs](docs/rfcs/README.md) — design contracts, invariants and decision
   records. A new RFC or an amendment runs the
   [pre-review checklist](docs/rfcs/pre-review-checklist.md) before review.
+- [Design](DESIGN.md) — the decisions about this repository that changes are
+  judged by
 - [API Design Guidelines](docs/api-guidelines.md)
 - [Testing Guidelines](docs/testing.md)
 - [Releasing](docs/releasing.md)

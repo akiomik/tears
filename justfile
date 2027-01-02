@@ -10,27 +10,12 @@
 # `cfg(test)` is off the `all(..)` is false and the module is kept, so
 # `cargo doc` and the plain `--lib` unit of `--all-targets` always had it.
 # What `--all-features` removed is the module from *test-target* builds, and
-# with it the three unit tests below. Measured, on rustc 1.97.0:
+# with it its three unit tests: `cargo test --lib --all-features -- signal::`
+# runs none, and with `--features {{build_features}}` it runs all three.
 #
-#     cargo test --lib                       595 total,  3 `signal::`
-#     cargo test --lib --all-features        646 total,  0 `signal::`
-#     cargo test --lib --features {{build_features}}
-#                                            641 total,  3 `signal::`
-#
-#     cargo test --doc                        53 tests
-#     cargo test --doc --features loom-core   51 tests  (both `Signal` ones gone)
-#     cargo test --doc --all-features         63 tests  (both `Signal` ones gone)
-#     cargo test --doc --features {{user_features}}
-#                                             65 tests  (superset of all above)
-#
-# Doctest rows are `-- --list` counts. What a run prints is split across
-# batches and moves when a doctest fails, so it is not the number above.
-#
-# The 646 and the 641 differ by the three `signal::` rows gained and eight
-# lost: the four `cell_core` and four `accounting_core` rows, which
-# `test-loom` runs under `--cfg loom` — model-checked there rather than merely
-# executed once. So no *test* stops being run, and the three that were being
-# skipped start.
+# Leaving the feature out costs no coverage. The rows it would add, the
+# `cell_core` and `accounting_core` mirrors, are run by `test-loom` and
+# `test-mirrors`.
 #
 # `loom-core` is on in three recipes, and none of them is redundant.
 # `clippy-loom` lints the mirror modules, which the `build_features` pass
@@ -45,10 +30,10 @@
 # that up is deliberate: `rust-version` is a promise about what a dependant
 # compiles, and a dependant never compiles a `cfg(test)` mirror.
 #
-# For `--lib` the cfg above explains the count. For doctests it does not: no
-# rustdoc invocation in the run receives `--cfg test`. The effect is
-# reproducible, the mechanism is not established, so treat the numbers above as
-# the reason and re-measure before widening either list. See issue #298.
+# Doctests lose the two `Signal` examples under `loom-core` as well, and the cfg
+# above does not explain that: no rustdoc invocation in the run receives
+# `--cfg test`. The effect is reproducible, the mechanism is not established, so
+# compare the `signal` rows of `-- --list` before widening either list. See #298.
 
 # The crate's one bench-only feature: what the benches' `required-features`
 # name and what all three bench recipes build under. `build_features` adds it
@@ -69,8 +54,7 @@ bench_feature := "bench-internals"
 #
 # Single source for the doctest recipes, and the base `build_features` is
 # derived from; `test-doc-packaged` fails if either drifts from the crate's
-# own feature table, so the numbers above stay measured against this exact
-# value. CI evaluates `build_features`, not this.
+# own feature table. CI evaluates `build_features`, not this.
 user_features := "dashmap,http,native-tls,rustls,rustls-tls-webpki-roots,thiserror,tokio-tungstenite,ws"
 
 # What the linting, testing and coverage recipes enable — `clippy`,
@@ -283,7 +267,7 @@ test-doc-packaged:
     # which is the failure this recipe exists to prevent, one list over.
     #
     # `loom-core` is the only exclusion here, and it is excluded because it
-    # removes code rather than adds it (see the table at the top of this file).
+    # removes code rather than adds it (see the top of this file).
     jq -e --arg have '{{build_features}}' '
       ([.packages[0].features | keys[]
         | select(. != "default" and . != "loom-core")]
